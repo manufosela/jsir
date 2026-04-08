@@ -1,0 +1,13 @@
+[package]
+name = "jsir-lowering"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "oxc AST to JSIR conversion"
+
+[dependencies]
+jsir-core = { path = "../jsir-core" }
+oxc_parser = { workspace = true }
+oxc_ast = { workspace = true }
+oxc_span = { workspace = true }
+oxc_allocator = { workspace = true }

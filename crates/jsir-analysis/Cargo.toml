@@ -1,0 +1,10 @@
+[package]
+name = "jsir-analysis"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Analysis passes for JSIR (dataflow, effects, dead code, complexity)"
+
+[dependencies]
+jsir-core = { path = "../jsir-core" }
+serde = { workspace = true }

@@ -1,0 +1,23 @@
+[workspace]
+members = [
+    "crates/jsir-core",
+    "crates/jsir-lowering",
+    "crates/jsir-analysis",
+    "crates/jsir-cli",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/manufosela/jsir"
+
+[workspace.dependencies]
+oxc_parser = "0.58"
+oxc_ast = "0.58"
+oxc_span = "0.58"
+oxc_allocator = "0.58"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+clap = { version = "4", features = ["derive"] }
