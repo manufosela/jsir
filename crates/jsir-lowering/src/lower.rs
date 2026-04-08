@@ -1,9 +1,9 @@
-use jsir_core::{
-    BinOp, Binding, BindingKind, Block, BlockId, EffectSet, Expr, ExprId, FuncId,
-    Function, IrModule, Literal, Param, ParamId, Place, ScopeChain, ScopeKind, StmtId,
-    Terminator, UnOp, VarId,
-};
 use jsir_core::Statement as IrStatement;
+use jsir_core::{
+    BinOp, Binding, BindingKind, Block, BlockId, EffectSet, Expr, ExprId, FuncId, Function,
+    IrModule, Literal, Param, ParamId, Place, ScopeChain, ScopeKind, StmtId, Terminator, UnOp,
+    VarId,
+};
 
 use oxc_allocator::Allocator;
 use oxc_ast::ast::{
@@ -156,7 +156,12 @@ impl<'s> LoweringContext<'s> {
                 let body_block = self.flush_block(Terminator::Jump(loop_header_block), line);
 
                 // Now fix the header to branch
-                if let Some(header) = self.module.blocks.iter_mut().find(|b| b.id == loop_header_block) {
+                if let Some(header) = self
+                    .module
+                    .blocks
+                    .iter_mut()
+                    .find(|b| b.id == loop_header_block)
+                {
                     header.terminator = Terminator::Branch {
                         condition,
                         then_block: body_block,
@@ -318,11 +323,14 @@ impl<'s> LoweringContext<'s> {
                 let saved = self.take_stmts();
                 self.lower_statement(&do_while.body);
                 let condition = self.lower_expression(&do_while.test);
-                let _body_block = self.flush_block(Terminator::Branch {
-                    condition,
-                    then_block: BlockId(0), // placeholder
-                    else_block: None,
-                }, line);
+                let _body_block = self.flush_block(
+                    Terminator::Branch {
+                        condition,
+                        then_block: BlockId(0), // placeholder
+                        else_block: None,
+                    },
+                    line,
+                );
                 self.current_stmts = saved;
             }
             ast::Statement::SwitchStatement(switch) => {
@@ -431,10 +439,7 @@ impl<'s> LoweringContext<'s> {
                     kind: BindingKind::Param,
                 },
             );
-            params.push(Param {
-                id: param_id,
-                name,
-            });
+            params.push(Param { id: param_id, name });
         }
 
         let saved_stmts = self.take_stmts();
@@ -492,11 +497,14 @@ impl<'s> LoweringContext<'s> {
 
         // Create branch block with the pre-if stmts
         self.current_stmts = saved;
-        self.flush_block(Terminator::Branch {
-            condition,
-            then_block,
-            else_block,
-        }, line);
+        self.flush_block(
+            Terminator::Branch {
+                condition,
+                then_block,
+                else_block,
+            },
+            line,
+        );
     }
 
     fn lower_var_declaration(&mut self, decl: &VariableDeclaration) {
@@ -525,24 +533,27 @@ impl<'s> LoweringContext<'s> {
                 .as_ref()
                 .map(|expr| self.lower_expression(expr));
 
-            self.emit_stmt(IrStatement::VarDecl { var: var_id, name, init, line });
+            self.emit_stmt(IrStatement::VarDecl {
+                var: var_id,
+                name,
+                init,
+                line,
+            });
         }
     }
 
     fn lower_expression(&mut self, expr: &Expression) -> ExprId {
         match expr {
-            Expression::NumericLiteral(lit) => {
-                self.module.add_expression(Expr::Literal(Literal::Number(lit.value)))
-            }
-            Expression::StringLiteral(lit) => {
-                self.module.add_expression(Expr::Literal(Literal::String(lit.value.to_string())))
-            }
-            Expression::BooleanLiteral(lit) => {
-                self.module.add_expression(Expr::Literal(Literal::Boolean(lit.value)))
-            }
-            Expression::NullLiteral(_) => {
-                self.module.add_expression(Expr::Literal(Literal::Null))
-            }
+            Expression::NumericLiteral(lit) => self
+                .module
+                .add_expression(Expr::Literal(Literal::Number(lit.value))),
+            Expression::StringLiteral(lit) => self
+                .module
+                .add_expression(Expr::Literal(Literal::String(lit.value.to_string()))),
+            Expression::BooleanLiteral(lit) => self
+                .module
+                .add_expression(Expr::Literal(Literal::Boolean(lit.value))),
+            Expression::NullLiteral(_) => self.module.add_expression(Expr::Literal(Literal::Null)),
             Expression::Identifier(ident) => {
                 let name = ident.name.to_string();
                 if let Some(var_id) = self.scope_chain.resolve(self.current_scope, &name) {
@@ -564,7 +575,9 @@ impl<'s> LoweringContext<'s> {
                         }
                     })
                     .collect();
-                let callee_expr = self.module.get_expr(callee)
+                let callee_expr = self
+                    .module
+                    .get_expr(callee)
                     .cloned()
                     .unwrap_or(Expr::GlobalRef("unknown".to_string()));
                 self.module.add_expression(Expr::Call {
@@ -575,7 +588,8 @@ impl<'s> LoweringContext<'s> {
             Expression::StaticMemberExpression(member) => {
                 let object = self.lower_expression(&member.object);
                 let property = member.property.name.to_string();
-                self.module.add_expression(Expr::PropertyAccess { object, property })
+                self.module
+                    .add_expression(Expr::PropertyAccess { object, property })
             }
             Expression::ComputedMemberExpression(member) => {
                 let object = self.lower_expression(&member.object);
@@ -590,7 +604,8 @@ impl<'s> LoweringContext<'s> {
                 let left = self.lower_expression(&bin.left);
                 let right = self.lower_expression(&bin.right);
                 let op = lower_binop(bin.operator);
-                self.module.add_expression(Expr::BinaryOp { op, left, right })
+                self.module
+                    .add_expression(Expr::BinaryOp { op, left, right })
             }
             Expression::UnaryExpression(unary) => {
                 let operand = self.lower_expression(&unary.argument);
@@ -599,7 +614,8 @@ impl<'s> LoweringContext<'s> {
             }
             Expression::UpdateExpression(_update) => {
                 // UpdateExpression (++x, x++) - simplified as a read
-                self.module.add_expression(Expr::Literal(Literal::Number(0.0)))
+                self.module
+                    .add_expression(Expr::Literal(Literal::Number(0.0)))
             }
             Expression::AssignmentExpression(assign) => {
                 let value = self.lower_expression(&assign.right);
@@ -622,7 +638,11 @@ impl<'s> LoweringContext<'s> {
                     .elements
                     .iter()
                     .filter_map(|el| {
-                        if matches!(el, ArrayExpressionElement::SpreadElement(_) | ArrayExpressionElement::Elision(_)) {
+                        if matches!(
+                            el,
+                            ArrayExpressionElement::SpreadElement(_)
+                                | ArrayExpressionElement::Elision(_)
+                        ) {
                             None
                         } else {
                             Some(self.lower_expression(el.as_expression()?))
@@ -661,9 +681,14 @@ impl<'s> LoweringContext<'s> {
                 self.module.add_expression(Expr::Await(arg))
             }
             Expression::YieldExpression(yield_expr) => {
-                let arg = yield_expr.argument.as_ref()
+                let arg = yield_expr
+                    .argument
+                    .as_ref()
                     .map(|a| self.lower_expression(a))
-                    .unwrap_or_else(|| self.module.add_expression(Expr::Literal(Literal::Undefined)));
+                    .unwrap_or_else(|| {
+                        self.module
+                            .add_expression(Expr::Literal(Literal::Undefined))
+                    });
                 self.module.add_expression(Expr::Yield(arg))
             }
             Expression::NewExpression(new_expr) => {
@@ -682,17 +707,15 @@ impl<'s> LoweringContext<'s> {
                 self.module.add_expression(Expr::New { callee, args })
             }
             Expression::TemplateLiteral(tpl) => {
-                let quasis: Vec<String> = tpl
-                    .quasis
-                    .iter()
-                    .map(|q| q.value.raw.to_string())
-                    .collect();
+                let quasis: Vec<String> =
+                    tpl.quasis.iter().map(|q| q.value.raw.to_string()).collect();
                 let exprs: Vec<ExprId> = tpl
                     .expressions
                     .iter()
                     .map(|e| self.lower_expression(e))
                     .collect();
-                self.module.add_expression(Expr::TemplateLiteral { quasis, exprs })
+                self.module
+                    .add_expression(Expr::TemplateLiteral { quasis, exprs })
             }
             Expression::LogicalExpression(logical) => {
                 let left = self.lower_expression(&logical.left);
@@ -702,22 +725,25 @@ impl<'s> LoweringContext<'s> {
                     LogicalOperator::Or => BinOp::Or,
                     LogicalOperator::Coalesce => BinOp::Coalesce,
                 };
-                self.module.add_expression(Expr::BinaryOp { op, left, right })
+                self.module
+                    .add_expression(Expr::BinaryOp { op, left, right })
             }
             Expression::SequenceExpression(seq) => {
-                let mut last = self.module.add_expression(Expr::Literal(Literal::Undefined));
+                let mut last = self
+                    .module
+                    .add_expression(Expr::Literal(Literal::Undefined));
                 for expr in &seq.expressions {
                     last = self.lower_expression(expr);
                 }
                 last
             }
-            Expression::ThisExpression(_) => {
-                self.module.add_expression(Expr::GlobalRef("this".to_string()))
-            }
-            Expression::ParenthesizedExpression(paren) => {
-                self.lower_expression(&paren.expression)
-            }
-            _ => self.module.add_expression(Expr::Literal(Literal::Undefined)),
+            Expression::ThisExpression(_) => self
+                .module
+                .add_expression(Expr::GlobalRef("this".to_string())),
+            Expression::ParenthesizedExpression(paren) => self.lower_expression(&paren.expression),
+            _ => self
+                .module
+                .add_expression(Expr::Literal(Literal::Undefined)),
         }
     }
 

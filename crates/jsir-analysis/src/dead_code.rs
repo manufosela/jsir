@@ -17,7 +17,11 @@ pub fn detect_dead_code(module: &IrModule) -> Vec<DeadCodeWarning> {
     warnings
 }
 
-fn detect_dead_code_in_function(module: &IrModule, func: &Function, warnings: &mut Vec<DeadCodeWarning>) {
+fn detect_dead_code_in_function(
+    module: &IrModule,
+    func: &Function,
+    warnings: &mut Vec<DeadCodeWarning>,
+) {
     let blocks = module.function_blocks(func);
 
     for block in &blocks {
@@ -32,14 +36,17 @@ fn detect_dead_code_in_function(module: &IrModule, func: &Function, warnings: &m
                 if let Some(next_block) = module.get_block(next_block_id) {
                     // Check if next_block is part of this function's blocks
                     let is_in_function = blocks.iter().any(|b| b.id == next_block_id);
-                    if !is_in_function && next_block.start_line > 0 && !next_block.stmts.is_empty() {
+                    if !is_in_function && next_block.start_line > 0 && !next_block.stmts.is_empty()
+                    {
                         let reason = match &block.terminator {
                             Terminator::Return { .. } => "unreachable_after_return",
                             Terminator::Throw { .. } => "unreachable_after_throw",
                             _ => unreachable!(),
                         };
 
-                        let lines: Vec<u32> = next_block.stmts.iter()
+                        let lines: Vec<u32> = next_block
+                            .stmts
+                            .iter()
                             .filter_map(|sid| {
                                 module.get_stmt(*sid).map(|s| match s {
                                     Statement::Assign { line, .. } => *line,
@@ -91,8 +98,12 @@ fn detect_dead_code_in_function(module: &IrModule, func: &Function, warnings: &m
         let all_blocks = module.function_blocks(func);
         for block in all_blocks.iter() {
             match &block.terminator {
-                Terminator::Return { .. } => { reason = "unreachable_after_return".to_string(); }
-                Terminator::Throw { .. } => { reason = "unreachable_after_throw".to_string(); }
+                Terminator::Return { .. } => {
+                    reason = "unreachable_after_return".to_string();
+                }
+                Terminator::Throw { .. } => {
+                    reason = "unreachable_after_throw".to_string();
+                }
                 _ => continue,
             }
 

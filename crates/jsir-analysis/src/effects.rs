@@ -128,7 +128,11 @@ fn analyze_expr_effects_deep(module: &IrModule, expr_id: ExprId, effects: &mut E
             }
             analyze_expr_effects_deep(module, *operand, effects);
         }
-        Expr::Ternary { condition, consequent, alternate } => {
+        Expr::Ternary {
+            condition,
+            consequent,
+            alternate,
+        } => {
             analyze_expr_effects_deep(module, *condition, effects);
             analyze_expr_effects_deep(module, *consequent, effects);
             analyze_expr_effects_deep(module, *alternate, effects);
@@ -187,8 +191,10 @@ pub fn format_effects(effects: &EffectSet) -> Vec<String> {
             Effect::Throws => "throws".to_string(),
             Effect::Awaits => "awaits".to_string(),
             Effect::Yields => "yields".to_string(),
-            Effect::ReadsLocal(_) | Effect::WritesLocal(_)
-            | Effect::ReadsClosure(_) | Effect::WritesClosure(_) => continue,
+            Effect::ReadsLocal(_)
+            | Effect::WritesLocal(_)
+            | Effect::ReadsClosure(_)
+            | Effect::WritesClosure(_) => continue,
         };
         if seen.insert(s.clone()) {
             result.push(s);

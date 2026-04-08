@@ -1,8 +1,8 @@
 #[cfg(test)]
 mod tests {
-    use jsir_lowering::lower_source;
     use crate::complexity::cyclomatic_complexity;
     use crate::effects::{analyze_function_effects, classify_purity, format_effects};
+    use jsir_lowering::lower_source;
 
     fn effects_of(src: &str) -> Vec<String> {
         let module = lower_source(src);
@@ -53,7 +53,9 @@ mod tests {
     #[test]
     fn impure_global_write() {
         let effects = effects_of("function f() { window.x = 1; }");
-        assert!(effects.iter().any(|e| e.contains("writes") || e.contains("calls")));
+        assert!(effects
+            .iter()
+            .any(|e| e.contains("writes") || e.contains("calls")));
     }
 
     #[test]
@@ -65,7 +67,10 @@ mod tests {
 
     #[test]
     fn purity_with_only_params() {
-        assert_eq!(purity_of("function f(a, b) { return a > b ? a : b; }"), "pure");
+        assert_eq!(
+            purity_of("function f(a, b) { return a > b ? a : b; }"),
+            "pure"
+        );
     }
 
     // === Complexity Tests ===
@@ -77,12 +82,18 @@ mod tests {
 
     #[test]
     fn complexity_single_if() {
-        assert_eq!(complexity_of("function f(x) { if (x > 0) { return 1; } return 0; }"), 2);
+        assert_eq!(
+            complexity_of("function f(x) { if (x > 0) { return 1; } return 0; }"),
+            2
+        );
     }
 
     #[test]
     fn complexity_if_else() {
-        assert_eq!(complexity_of("function f(x) { if (x > 0) { return 1; } else { return 0; } }"), 2);
+        assert_eq!(
+            complexity_of("function f(x) { if (x > 0) { return 1; } else { return 0; } }"),
+            2
+        );
     }
 
     #[test]
@@ -92,7 +103,10 @@ mod tests {
 
     #[test]
     fn complexity_ternary() {
-        assert_eq!(complexity_of("function f(x) { return x > 0 ? 'pos' : 'neg'; }"), 2);
+        assert_eq!(
+            complexity_of("function f(x) { return x > 0 ? 'pos' : 'neg'; }"),
+            2
+        );
     }
 
     #[test]

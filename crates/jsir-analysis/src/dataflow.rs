@@ -13,7 +13,10 @@ pub fn build_use_def_chains(module: &IrModule) -> Vec<UseDefChain> {
     for (idx, stmt) in module.statements.iter().enumerate() {
         let var = match stmt {
             Statement::VarDecl { var, .. } => Some(*var),
-            Statement::Assign { target: Place::Local(var), .. } => Some(*var),
+            Statement::Assign {
+                target: Place::Local(var),
+                ..
+            } => Some(*var),
             _ => None,
         };
         if let Some(var) = var {

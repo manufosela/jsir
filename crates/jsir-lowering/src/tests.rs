@@ -71,11 +71,15 @@ mod tests {
         let module = analyze("function f() { const x = 1; const y = 2; return x + y; }");
         let func = &module.functions[0];
         // Statements should be in the function's blocks (body or flushed blocks)
-        let total_stmts: usize = module.function_blocks(func)
+        let total_stmts: usize = module
+            .function_blocks(func)
             .iter()
             .map(|b| b.stmts.len())
             .sum();
-        assert!(total_stmts >= 2, "function should have at least 2 stmts across blocks, got {total_stmts}");
+        assert!(
+            total_stmts >= 2,
+            "function should have at least 2 stmts across blocks, got {total_stmts}"
+        );
     }
 
     #[test]
@@ -97,14 +101,21 @@ mod tests {
     fn lowering_if_creates_branch() {
         let module = analyze("function f(x) { if (x > 0) { return 1; } return 0; }");
         // Should have at least one block with a Branch terminator
-        let has_branch = module.blocks.iter().any(|b| matches!(b.terminator, Terminator::Branch { .. }));
+        let has_branch = module
+            .blocks
+            .iter()
+            .any(|b| matches!(b.terminator, Terminator::Branch { .. }));
         assert!(has_branch, "should have a branch block for if statement");
     }
 
     #[test]
     fn lowering_try_catch_creates_blocks() {
-        let module = analyze("function f() { try { throw new Error(); } catch(e) { console.log(e); } }");
+        let module =
+            analyze("function f() { try { throw new Error(); } catch(e) { console.log(e); } }");
         let func = &module.functions[0];
-        assert!(func.all_blocks.len() >= 2, "try-catch should create multiple blocks");
+        assert!(
+            func.all_blocks.len() >= 2,
+            "try-catch should create multiple blocks"
+        );
     }
 }

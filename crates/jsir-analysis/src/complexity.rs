@@ -5,16 +5,8 @@ pub fn cyclomatic_complexity(module: &IrModule, func: &Function) -> u32 {
 
     // Count decision points in all blocks of the function
     for block in module.function_blocks(func) {
-        // Branches add to complexity
-        match &block.terminator {
-            Terminator::Branch { else_block, .. } => {
-                complexity += 1;
-                if else_block.is_some() {
-                    // else_if chains: each condition is a decision point
-                    // already counted by the branch itself
-                }
-            }
-            _ => {}
+        if matches!(&block.terminator, Terminator::Branch { .. }) {
+            complexity += 1;
         }
 
         // Count complexity in statements
@@ -44,9 +36,9 @@ fn count_stmt_complexity(module: &IrModule, stmt: &Statement) -> u32 {
         Statement::Expr(expr_id, _) | Statement::Assign { value: expr_id, .. } => {
             count_expr_complexity(module, *expr_id)
         }
-        Statement::VarDecl { init, .. } => {
-            init.map(|eid| count_expr_complexity(module, eid)).unwrap_or(0)
-        }
+        Statement::VarDecl { init, .. } => init
+            .map(|eid| count_expr_complexity(module, eid))
+            .unwrap_or(0),
     }
 }
 
@@ -65,17 +57,17 @@ fn count_expr_complexity(module: &IrModule, expr_id: ExprId) -> u32 {
                 + count_expr_complexity(module, *left)
                 + count_expr_complexity(module, *right)
         }
-        Expr::Ternary { condition, consequent, alternate } => {
+        Expr::Ternary {
+            condition,
+            consequent,
+            alternate,
+        } => {
             1 + count_expr_complexity(module, *condition)
                 + count_expr_complexity(module, *consequent)
                 + count_expr_complexity(module, *alternate)
         }
-        Expr::Call { args, .. } => {
-            args.iter().map(|a| count_expr_complexity(module, *a)).sum()
-        }
-        Expr::New { args, .. } => {
-            args.iter().map(|a| count_expr_complexity(module, *a)).sum()
-        }
+        Expr::Call { args, .. } => args.iter().map(|a| count_expr_complexity(module, *a)).sum(),
+        Expr::New { args, .. } => args.iter().map(|a| count_expr_complexity(module, *a)).sum(),
         _ => 0,
     }
 }

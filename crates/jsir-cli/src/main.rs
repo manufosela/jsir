@@ -9,7 +9,10 @@ use jsir_analysis::effects::{analyze_function_effects, classify_purity, format_e
 use jsir_lowering::lower_source;
 
 #[derive(Parser)]
-#[command(name = "jsir", about = "JSIR — JavaScript Intermediate Representation analyzer")]
+#[command(
+    name = "jsir",
+    about = "JSIR — JavaScript Intermediate Representation analyzer"
+)]
 struct Cli {
     #[command(subcommand)]
     command: Commands,
