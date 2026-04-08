@@ -8,3 +8,6 @@ description = "Analysis passes for JSIR (dataflow, effects, dead code, complexit
 [dependencies]
 jsir-core = { path = "../jsir-core" }
 serde = { workspace = true }
+
+[dev-dependencies]
+jsir-lowering = { path = "../jsir-lowering" }

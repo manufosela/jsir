@@ -11,12 +11,17 @@ pub fn build_use_def_chains(module: &IrModule) -> Vec<UseDefChain> {
     let mut chains: Vec<UseDefChain> = Vec::new();
 
     for (idx, stmt) in module.statements.iter().enumerate() {
-        if let Statement::VarDecl { var, .. } | Statement::Assign { target: Place::Local(var), .. } = stmt {
-            if let Some(chain) = chains.iter_mut().find(|c| c.var == *var) {
+        let var = match stmt {
+            Statement::VarDecl { var, .. } => Some(*var),
+            Statement::Assign { target: Place::Local(var), .. } => Some(*var),
+            _ => None,
+        };
+        if let Some(var) = var {
+            if let Some(chain) = chains.iter_mut().find(|c| c.var == var) {
                 chain.definitions.push(StmtId(idx as u32));
             } else {
                 chains.push(UseDefChain {
-                    var: *var,
+                    var,
                     definitions: vec![StmtId(idx as u32)],
                     uses: Vec::new(),
                 });

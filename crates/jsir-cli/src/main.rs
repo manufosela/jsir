@@ -5,7 +5,7 @@ use std::process;
 
 use jsir_analysis::complexity::cyclomatic_complexity;
 use jsir_analysis::dead_code::detect_dead_code;
-use jsir_analysis::effects::{analyze_function_effects, classify_purity};
+use jsir_analysis::effects::{analyze_function_effects, classify_purity, format_effects};
 use jsir_lowering::lower_source;
 
 #[derive(Parser)]
@@ -51,7 +51,7 @@ fn main() {
                         "name": func.name.as_deref().unwrap_or("<anonymous>"),
                         "line": func.line,
                         "params": func.params.iter().map(|p| &p.name).collect::<Vec<_>>(),
-                        "effects": effects.to_strings(),
+                        "effects": format_effects(&effects),
                         "complexity": complexity,
                         "captures": func.captures.iter().map(|c| c.var.0).collect::<Vec<_>>(),
                         "purity": purity,

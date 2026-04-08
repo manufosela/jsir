@@ -198,6 +198,7 @@ name = "jsir-analysis"
 version = "0.1.0"
 dependencies = [
  "jsir-core",
+ "jsir-lowering",
  "serde",
 ]
 

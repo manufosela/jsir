@@ -9,3 +9,6 @@ pub use cfg::*;
 pub use scope::*;
 pub use types::*;
 pub use effects::*;
+
+#[cfg(test)]
+mod tests;

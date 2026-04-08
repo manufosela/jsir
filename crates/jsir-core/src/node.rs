@@ -27,6 +27,7 @@ pub struct Function {
     pub name: Option<String>,
     pub params: Vec<Param>,
     pub body: BlockId,
+    pub all_blocks: Vec<BlockId>,
     pub is_async: bool,
     pub is_generator: bool,
     pub captures: Vec<Capture>,
@@ -45,6 +46,7 @@ pub struct Block {
     pub id: BlockId,
     pub stmts: Vec<StmtId>,
     pub terminator: Terminator,
+    pub start_line: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -58,9 +60,9 @@ pub enum Terminator {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum Statement {
-    Assign { target: Place, value: ExprId },
-    Expr(ExprId),
-    VarDecl { var: VarId, name: String, init: Option<ExprId> },
+    Assign { target: Place, value: ExprId, line: u32 },
+    Expr(ExprId, u32),
+    VarDecl { var: VarId, name: String, init: Option<ExprId>, line: u32 },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -175,6 +177,47 @@ impl IrModule {
 
     pub fn get_stmt(&self, id: StmtId) -> Option<&Statement> {
         self.statements.get(id.0 as usize)
+    }
+
+    pub fn function_blocks(&self, func: &Function) -> Vec<&Block> {
+        func.all_blocks
+            .iter()
+            .filter_map(|id| self.get_block(*id))
+            .collect()
+    }
+
+    pub fn function_all_stmts(&self, func: &Function) -> Vec<&Statement> {
+        self.function_blocks(func)
+            .iter()
+            .flat_map(|block| {
+                block.stmts.iter().filter_map(|sid| self.get_stmt(*sid))
+            })
+            .collect()
+    }
+
+    pub fn function_all_expr_ids(&self, func: &Function) -> Vec<ExprId> {
+        let mut expr_ids = Vec::new();
+        for stmt in self.function_all_stmts(func) {
+            match stmt {
+                Statement::Assign { value, .. } => expr_ids.push(*value),
+                Statement::Expr(eid, _) => expr_ids.push(*eid),
+                Statement::VarDecl { init, .. } => {
+                    if let Some(eid) = init {
+                        expr_ids.push(*eid);
+                    }
+                }
+            }
+        }
+        // Also collect from terminators
+        for block in self.function_blocks(func) {
+            match &block.terminator {
+                Terminator::Return { value: Some(eid) } => expr_ids.push(*eid),
+                Terminator::Throw { value } => expr_ids.push(*value),
+                Terminator::Branch { condition, .. } => expr_ids.push(*condition),
+                _ => {}
+            }
+        }
+        expr_ids
     }
 }
 
