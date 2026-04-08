@@ -1,53 +1,53 @@
 use jsir_core::*;
 
 pub fn cyclomatic_complexity(module: &IrModule, func: &Function) -> u32 {
-    let mut complexity: u32 = 1;
+    let mut complexity: u32 = 1; // Base complexity
 
-    if let Some(block) = module.get_block(func.body) {
-        complexity += count_block_complexity(module, block);
-    }
+    // Count decision points in all blocks of the function
+    for block in module.function_blocks(func) {
+        // Branches add to complexity
+        match &block.terminator {
+            Terminator::Branch { else_block, .. } => {
+                complexity += 1;
+                if else_block.is_some() {
+                    // else_if chains: each condition is a decision point
+                    // already counted by the branch itself
+                }
+            }
+            _ => {}
+        }
 
-    complexity
-}
-
-fn count_block_complexity(module: &IrModule, block: &Block) -> u32 {
-    let mut complexity: u32 = 0;
-
-    match &block.terminator {
-        Terminator::Branch { else_block, .. } => {
-            complexity += 1;
-            if else_block.is_some() {
-                // else branch doesn't add to cyclomatic complexity by itself,
-                // but the condition does (already counted above)
+        // Count complexity in statements
+        for stmt_id in &block.stmts {
+            if let Some(stmt) = module.get_stmt(*stmt_id) {
+                complexity += count_stmt_complexity(module, stmt);
             }
         }
-        _ => {}
-    }
 
-    for stmt_id in &block.stmts {
-        if let Some(stmt) = module.get_stmt(*stmt_id) {
-            complexity += count_statement_complexity(module, stmt);
+        // Count complexity in terminator expressions
+        match &block.terminator {
+            Terminator::Branch { condition, .. } => {
+                complexity += count_expr_complexity(module, *condition);
+            }
+            Terminator::Return { value: Some(eid) } => {
+                complexity += count_expr_complexity(module, *eid);
+            }
+            _ => {}
         }
     }
 
     complexity
 }
 
-fn count_statement_complexity(module: &IrModule, stmt: &Statement) -> u32 {
-    let mut complexity = 0;
-
+fn count_stmt_complexity(module: &IrModule, stmt: &Statement) -> u32 {
     match stmt {
-        Statement::Expr(expr_id) | Statement::Assign { value: expr_id, .. } => {
-            complexity += count_expr_complexity(module, *expr_id);
+        Statement::Expr(expr_id, _) | Statement::Assign { value: expr_id, .. } => {
+            count_expr_complexity(module, *expr_id)
         }
         Statement::VarDecl { init, .. } => {
-            if let Some(expr_id) = init {
-                complexity += count_expr_complexity(module, *expr_id);
-            }
+            init.map(|eid| count_expr_complexity(module, eid)).unwrap_or(0)
         }
     }
-
-    complexity
 }
 
 fn count_expr_complexity(module: &IrModule, expr_id: ExprId) -> u32 {
@@ -65,19 +65,16 @@ fn count_expr_complexity(module: &IrModule, expr_id: ExprId) -> u32 {
                 + count_expr_complexity(module, *left)
                 + count_expr_complexity(module, *right)
         }
-        Expr::Ternary {
-            condition,
-            consequent,
-            alternate,
-        } => {
+        Expr::Ternary { condition, consequent, alternate } => {
             1 + count_expr_complexity(module, *condition)
                 + count_expr_complexity(module, *consequent)
                 + count_expr_complexity(module, *alternate)
         }
         Expr::Call { args, .. } => {
-            args.iter()
-                .map(|a| count_expr_complexity(module, *a))
-                .sum()
+            args.iter().map(|a| count_expr_complexity(module, *a)).sum()
+        }
+        Expr::New { args, .. } => {
+            args.iter().map(|a| count_expr_complexity(module, *a)).sum()
         }
         _ => 0,
     }
