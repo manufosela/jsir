@@ -51,18 +51,35 @@ pub struct Block {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum Terminator {
-    Return { value: Option<ExprId> },
-    Branch { condition: ExprId, then_block: BlockId, else_block: Option<BlockId> },
+    Return {
+        value: Option<ExprId>,
+    },
+    Branch {
+        condition: ExprId,
+        then_block: BlockId,
+        else_block: Option<BlockId>,
+    },
     Jump(BlockId),
-    Throw { value: ExprId },
+    Throw {
+        value: ExprId,
+    },
     None,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum Statement {
-    Assign { target: Place, value: ExprId, line: u32 },
+    Assign {
+        target: Place,
+        value: ExprId,
+        line: u32,
+    },
     Expr(ExprId, u32),
-    VarDecl { var: VarId, name: String, init: Option<ExprId>, line: u32 },
+    VarDecl {
+        var: VarId,
+        name: String,
+        init: Option<ExprId>,
+        line: u32,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -77,19 +94,45 @@ pub enum Expr {
     Literal(Literal),
     VarRef(VarId),
     GlobalRef(String),
-    Call { callee: Box<Expr>, args: Vec<ExprId> },
-    PropertyAccess { object: ExprId, property: String },
-    BinaryOp { op: BinOp, left: ExprId, right: ExprId },
-    UnaryOp { op: UnOp, operand: ExprId },
+    Call {
+        callee: Box<Expr>,
+        args: Vec<ExprId>,
+    },
+    PropertyAccess {
+        object: ExprId,
+        property: String,
+    },
+    BinaryOp {
+        op: BinOp,
+        left: ExprId,
+        right: ExprId,
+    },
+    UnaryOp {
+        op: UnOp,
+        operand: ExprId,
+    },
     Function(FuncId),
     Array(Vec<ExprId>),
     Object(Vec<(String, ExprId)>),
-    Ternary { condition: ExprId, consequent: ExprId, alternate: ExprId },
-    Assign { target: Box<Place>, value: ExprId },
+    Ternary {
+        condition: ExprId,
+        consequent: ExprId,
+        alternate: ExprId,
+    },
+    Assign {
+        target: Box<Place>,
+        value: ExprId,
+    },
     Await(ExprId),
     Yield(ExprId),
-    New { callee: ExprId, args: Vec<ExprId> },
-    TemplateLiteral { quasis: Vec<String>, exprs: Vec<ExprId> },
+    New {
+        callee: ExprId,
+        args: Vec<ExprId>,
+    },
+    TemplateLiteral {
+        quasis: Vec<String>,
+        exprs: Vec<ExprId>,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -104,17 +147,41 @@ pub enum Literal {
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub enum BinOp {
-    Add, Sub, Mul, Div, Mod, Pow,
-    Eq, Ne, StrictEq, StrictNe,
-    Lt, Gt, Le, Ge,
-    And, Or, Coalesce,
-    BitAnd, BitOr, BitXor, Shl, Shr, Ushr,
-    In, InstanceOf,
+    Add,
+    Sub,
+    Mul,
+    Div,
+    Mod,
+    Pow,
+    Eq,
+    Ne,
+    StrictEq,
+    StrictNe,
+    Lt,
+    Gt,
+    Le,
+    Ge,
+    And,
+    Or,
+    Coalesce,
+    BitAnd,
+    BitOr,
+    BitXor,
+    Shl,
+    Shr,
+    Ushr,
+    In,
+    InstanceOf,
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub enum UnOp {
-    Neg, Not, BitNot, TypeOf, Void, Delete,
+    Neg,
+    Not,
+    BitNot,
+    TypeOf,
+    Void,
+    Delete,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -189,9 +256,7 @@ impl IrModule {
     pub fn function_all_stmts(&self, func: &Function) -> Vec<&Statement> {
         self.function_blocks(func)
             .iter()
-            .flat_map(|block| {
-                block.stmts.iter().filter_map(|sid| self.get_stmt(*sid))
-            })
+            .flat_map(|block| block.stmts.iter().filter_map(|sid| self.get_stmt(*sid)))
             .collect()
     }
 

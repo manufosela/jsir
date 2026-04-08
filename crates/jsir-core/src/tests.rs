@@ -74,11 +74,14 @@ mod tests {
     fn scope_chain_resolve() {
         let mut chain = ScopeChain::new();
         let scope = chain.push_scope(ScopeKind::Function);
-        chain.add_binding(scope, Binding {
-            var: VarId(0),
-            name: "x".to_string(),
-            kind: BindingKind::Const,
-        });
+        chain.add_binding(
+            scope,
+            Binding {
+                var: VarId(0),
+                name: "x".to_string(),
+                kind: BindingKind::Const,
+            },
+        );
         assert_eq!(chain.resolve(scope, "x"), Some(VarId(0)));
         assert_eq!(chain.resolve(scope, "y"), None);
     }
@@ -86,11 +89,14 @@ mod tests {
     #[test]
     fn scope_chain_parent_resolution() {
         let mut chain = ScopeChain::new();
-        chain.add_binding(0, Binding {
-            var: VarId(0),
-            name: "global_var".to_string(),
-            kind: BindingKind::Var,
-        });
+        chain.add_binding(
+            0,
+            Binding {
+                var: VarId(0),
+                name: "global_var".to_string(),
+                kind: BindingKind::Var,
+            },
+        );
         let inner = chain.push_scope(ScopeKind::Function);
         // Should resolve from parent
         assert_eq!(chain.resolve(inner, "global_var"), Some(VarId(0)));
@@ -143,8 +149,18 @@ mod tests {
         let mut module = IrModule::new();
         let b0 = BlockId(0);
         let b1 = BlockId(1);
-        module.add_block(Block { id: b0, stmts: vec![], terminator: Terminator::None, start_line: 1 });
-        module.add_block(Block { id: b1, stmts: vec![], terminator: Terminator::None, start_line: 5 });
+        module.add_block(Block {
+            id: b0,
+            stmts: vec![],
+            terminator: Terminator::None,
+            start_line: 1,
+        });
+        module.add_block(Block {
+            id: b1,
+            stmts: vec![],
+            terminator: Terminator::None,
+            start_line: 5,
+        });
 
         let func = Function {
             id: FuncId(0),
